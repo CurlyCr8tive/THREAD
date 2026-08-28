@@ -1,0 +1,98 @@
+@import "tailwindcss";
+
+@theme {
+  --font-serif: "Cormorant Garamond", "Iowan Old Style", Georgia, serif;
+  --font-sans: "Inter", "Segoe UI", sans-serif;
+
+  --color-cream: #fbf5ec;
+  --color-cream-dark: #f3ead9;
+  --color-paper: #fffdf9;
+
+  --color-plum-50: #f4eef6;
+  --color-plum-100: #e6d9ec;
+  --color-plum-300: #b592c5;
+  --color-plum-500: #7c5a92;
+  --color-plum-600: #6a4b80;
+  --color-plum-700: #573d6b;
+  --color-plum-900: #3a2848;
+
+  --color-sage-100: #e7ede2;
+  --color-sage-300: #b7c9ab;
+  --color-sage-500: #8ba178;
+  --color-sage-600: #718a63;
+
+  --color-rose-100: #f3e3e0;
+  --color-rose-300: #dcafa8;
+  --color-rose-500: #c2837c;
+
+  --color-lavender-100: #ece7f3;
+  --color-lavender-300: #c3b6da;
+  --color-lavender-500: #8f7fb8;
+  --color-lavender-600: #756a9b;
+
+  --color-rosewood-100: #ecdcd6;
+  --color-rosewood-300: #c99a8d;
+  --color-rosewood-500: #a5695a;
+  --color-rosewood-600: #8a5449;
+
+  --color-gold-100: #f5ecd2;
+  --color-gold-300: #e0c778;
+  --color-gold-500: #c9a227;
+  --color-gold-600: #a3831c;
+
+  --color-sky-100: #dfeaf0;
+  --color-sky-300: #a8c8d8;
+  --color-sky-500: #6ea3bf;
+  --color-sky-600: #4f7f99;
+
+  --color-moss-100: #e3e8da;
+  --color-moss-300: #a8b98e;
+  --color-moss-500: #7c8f5c;
+  --color-moss-600: #647449;
+
+  --color-clay-100: #f0ddd2;
+  --color-clay-300: #d3a48c;
+  --color-clay-500: #b06f4f;
+  --color-clay-600: #935a3d;
+
+  --color-wood-300: #8a6142;
+  --color-wood-500: #6b4a34;
+  --color-wood-700: #4a3120;
+
+  --color-charcoal: #423d3f;
+  --color-charcoal-soft: #6b6266;
+}
+
+@layer base {
+  body {
+    @apply bg-cream text-charcoal antialiased;
+    font-family: var(--font-sans);
+  }
+
+  h1, h2, h3, h4 {
+    font-family: var(--font-serif);
+  }
+}
+
+@layer utilities {
+  .font-serif-display {
+    font-family: var(--font-serif);
+  }
+}
+
+@keyframes loom-spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@keyframes thread-travel {
+  0% { transform: translate(0, 0); opacity: 0; }
+  15% { opacity: 1; }
+  85% { opacity: 1; }
+  100% { transform: translate(-150px, 34px); opacity: 0; }
+}
+
+@keyframes gentle-float {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-5px); }
+}
