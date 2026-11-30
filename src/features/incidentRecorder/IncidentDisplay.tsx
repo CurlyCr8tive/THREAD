@@ -1,7 +1,14 @@
 import { useState } from "react";
-import { ChevronDown, AlertCircle, Check } from "lucide-react";
+import { ChevronDown, AlertCircle, Check, AlertTriangle } from "lucide-react";
 import type { IncidentRecord } from "../../types/journal";
 import { formatIncidentDisplay } from "./model";
+import {
+  detectSafetyConcerns,
+  getSafetyScore,
+  getSafetyLevelDescription,
+  getSafetyScoreColor,
+  getRecommendationsForIncident,
+} from "./SafetyRecommendationDetector";
 
 interface IncidentDisplayProps {
   incident: IncidentRecord;
@@ -27,6 +34,13 @@ export default function IncidentDisplay({
 }: IncidentDisplayProps) {
   const [isExpanded, setIsExpanded] = useState(false);
   const formatted = formatIncidentDisplay(incident);
+  
+  // Compute safety metrics
+  const safetyScore = getSafetyScore(incident);
+  const safetyLevel = getSafetyLevelDescription(safetyScore);
+  const scoreColor = getSafetyScoreColor(safetyScore);
+  const detectedConcerns = detectSafetyConcerns(incident);
+  const recommendations = getRecommendationsForIncident(incident).slice(0, 3);
 
   return (
     <div className="w-full border border-plum-200 rounded">
@@ -44,6 +58,13 @@ export default function IncidentDisplay({
         <div className="text-left flex-1">
           <div className="font-semibold text-charcoal-soft flex items-center gap-2">
             📋 Incident Details
+            {safetyScore > 0 && (
+              <span
+                className={`text-xs font-semibold px-2 py-1 rounded ${scoreColor}`}
+              >
+                Safety: {safetyScore}/100
+              </span>
+            )}
             {formatted.linkedCount > 0 && (
               <span className="text-xs bg-plum-200 px-2 py-1 rounded">
                 {formatted.linkedCount} linked
@@ -116,6 +137,104 @@ export default function IncidentDisplay({
               References to documents and evidence
             </p>
           </div>
+
+          {/* Safety Assessment */}
+          {safetyScore > 0 && (
+            <div className="pt-4 border-t border-plum-200">
+              <div className="flex items-center gap-2 mb-3">
+                <AlertTriangle size={20} className="text-orange-600 flex-shrink-0" />
+                <h4 className="font-semibold text-charcoal-soft">Safety Assessment</h4>
+              </div>
+
+              {/* Safety score and level */}
+              <div
+                className={`p-3 rounded mb-3 ${
+                  safetyScore >= 70
+                    ? "bg-red-50 border-l-2 border-red-400"
+                    : safetyScore >= 40
+                      ? "bg-yellow-50 border-l-2 border-yellow-400"
+                      : "bg-green-50 border-l-2 border-green-400"
+                }`}
+              >
+                <p className={`text-sm font-semibold mb-1 ${scoreColor}`}>
+                  Safety Score: {safetyScore}/100
+                </p>
+                <p className="text-sm text-charcoal-soft">{safetyLevel}</p>
+              </div>
+
+              {/* Detected concerns */}
+              {detectedConcerns.length > 0 && (
+                <div className="mb-3">
+                  <p className="text-xs font-semibold text-charcoal-soft mb-2">
+                    Detected Concerns:
+                  </p>
+                  <div className="space-y-1">
+                    {detectedConcerns.map((concern) => (
+                      <div
+                        key={concern.type}
+                        className="flex items-center justify-between text-sm bg-off-white px-3 py-2 rounded border border-plum-100"
+                      >
+                        <span className="text-charcoal-soft capitalize">
+                          {concern.type.replace(/_/g, " ")}
+                        </span>
+                        <span
+                          className={`text-xs font-semibold px-2 py-1 rounded ${
+                            concern.severity === "high"
+                              ? "bg-red-100 text-red-700"
+                              : concern.severity === "medium"
+                                ? "bg-yellow-100 text-yellow-700"
+                                : "bg-green-100 text-green-700"
+                          }`}
+                        >
+                          {(concern.confidence * 100).toFixed(0)}%
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Recommendations */}
+              {recommendations.length > 0 && (
+                <div>
+                  <p className="text-xs font-semibold text-charcoal-soft mb-2">
+                    Suggested Resources:
+                  </p>
+                  <div className="space-y-2">
+                    {recommendations.map((rec) => (
+                      <div
+                        key={rec.id}
+                        className="p-2 bg-off-white border border-plum-100 rounded text-sm"
+                      >
+                        <div className="font-semibold text-plum-700">
+                          {rec.url ? (
+                            <a
+                              href={rec.url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="hover:text-plum-900 hover:underline"
+                            >
+                              {rec.title}
+                            </a>
+                          ) : (
+                            rec.title
+                          )}
+                        </div>
+                        <div className="text-xs text-charcoal-soft line-clamp-2 mt-1">
+                          {rec.description}
+                        </div>
+                        {rec.phoneNumber && (
+                          <div className="text-xs text-charcoal-soft mt-1">
+                            📞 {rec.phoneNumber}
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
 
           {/* Linked incidents */}
           {linkedIncidents.length > 0 && (
