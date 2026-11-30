@@ -1,9 +1,12 @@
+import { useMemo } from "react";
 import Card from "../components/Card";
 import ThreadConfirmation from "../components/ThreadConfirmation";
 import SupportResourceMenu from "../components/SupportResourceMenu";
 import { demoThreadEntries } from "../data/demoThreads";
 import { getBranchColor } from "../data/branchColors";
 import { getConceptById } from "../data/usePsychologyIndex";
+import { getTimeline } from "../utils/timelineUtils";
+import { getSafetyScore, getSafetyScoreColor } from "../features/incidentRecorder/SafetyRecommendationDetector";
 import type { CandidateThread, JournalEntry, IncidentRecord } from "../types/journal";
 
 interface ThreadsProps {
@@ -24,6 +27,11 @@ export default function Threads({
   onDismissCandidate,
 }: ThreadsProps) {
   const pending = candidates.filter((c) => c.status === "pending");
+
+  // Merge entries and incidents into a single timeline
+  const timeline = useMemo(() => {
+    return getTimeline(journalEntries, incidents);
+  }, [journalEntries, incidents]);
 
   return (
     <div className="mx-auto max-w-3xl px-10 py-12">
@@ -58,56 +66,110 @@ export default function Threads({
         </div>
       )}
 
-      {journalEntries.length > 0 && (
+      {timeline.length > 0 && (
         <div className="mb-10">
           <h2 className="mb-3 text-sm font-medium tracking-wide text-plum-500 uppercase">
             Recently saved
           </h2>
           <div className="flex flex-col gap-4">
-            {journalEntries.map((entry) => (
-              <Card key={entry.id}>
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <p className="text-sm font-medium text-plum-500">
-                    {new Date(entry.createdAt).toLocaleDateString(undefined, {
-                      month: "short",
-                      day: "numeric",
-                    })}
-                  </p>
-                  <div className="flex items-center gap-2">
-                    {/* Phase 3: Incident indicator */}
-                    {incidents.some((inc) => inc.entryId === entry.id) && (
-                      <span className="rounded-full bg-amber-50 px-2.5 py-1 text-xs font-medium text-amber-700">
-                        Incident recorded
-                      </span>
-                    )}
-                    {entry.relationshipTag && (
-                      <span className="rounded-full bg-cream-dark px-2.5 py-1 text-xs text-charcoal-soft">
-                        {entry.relationshipTag}
-                      </span>
-                    )}
-                  </div>
-                </div>
-                <p className="mt-2 text-[15px] leading-relaxed text-charcoal">
-                  {entry.text}
-                </p>
-                {entry.manualTags.length > 0 && (
-                  <div className="mt-4 flex flex-wrap gap-2">
-                    {entry.manualTags.map((conceptId) => {
-                      const concept = getConceptById(conceptId);
-                      if (!concept) return null;
-                      return (
-                        <span
-                          key={conceptId}
-                          className="rounded-full bg-plum-100 px-3 py-1 text-xs font-medium text-plum-700"
-                        >
-                          {concept.name}
+            {timeline.map((item) => {
+              const isIncident = item.type === "incident";
+              const data = item.data;
+
+              if (isIncident) {
+                // Render incident timeline item
+                const incident = data as IncidentRecord;
+                const safetyScore = getSafetyScore(incident);
+                const scoreColor = getSafetyScoreColor(safetyScore);
+
+                return (
+                  <Card key={`incident-${incident.id}`}>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <p className="text-sm font-medium text-plum-500">
+                        {incident.eventDate
+                          ? new Date(incident.eventDate + "T00:00:00Z").toLocaleDateString(undefined, {
+                              month: "short",
+                              day: "numeric",
+                            })
+                          : "Date not specified"}
+                      </p>
+                      <div className="flex items-center gap-2">
+                        <span className="rounded-full bg-amber-50 px-2.5 py-1 text-xs font-medium text-amber-700">
+                          🚨 Incident
                         </span>
-                      );
-                    })}
-                  </div>
-                )}
-              </Card>
-            ))}
+                        {safetyScore > 0 && (
+                          <span
+                            className={`text-xs font-semibold px-2.5 py-1 rounded-full ${scoreColor}`}
+                          >
+                            Safety: {safetyScore}/100
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                    <p className="mt-2 text-[15px] leading-relaxed text-charcoal">
+                      <strong>Observation:</strong> {incident.observation}
+                    </p>
+                    {incident.interpretation && (
+                      <p className="mt-2 text-[15px] leading-relaxed text-charcoal">
+                        <strong>Interpretation:</strong> {incident.interpretation}
+                      </p>
+                    )}
+                    {incident.impact && (
+                      <p className="mt-2 text-[15px] leading-relaxed text-charcoal">
+                        <strong>Impact:</strong> {incident.impact}
+                      </p>
+                    )}
+                  </Card>
+                );
+              } else {
+                // Render journal entry timeline item
+                const entry = data as JournalEntry;
+                return (
+                  <Card key={entry.id}>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <p className="text-sm font-medium text-plum-500">
+                        {new Date(entry.createdAt).toLocaleDateString(undefined, {
+                          month: "short",
+                          day: "numeric",
+                        })}
+                      </p>
+                      <div className="flex items-center gap-2">
+                        {/* Phase 3: Incident indicator */}
+                        {incidents.some((inc) => inc.entryId === entry.id) && (
+                          <span className="rounded-full bg-amber-50 px-2.5 py-1 text-xs font-medium text-amber-700">
+                            Incident recorded
+                          </span>
+                        )}
+                        {entry.relationshipTag && (
+                          <span className="rounded-full bg-cream-dark px-2.5 py-1 text-xs text-charcoal-soft">
+                            {entry.relationshipTag}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                    <p className="mt-2 text-[15px] leading-relaxed text-charcoal">
+                      {entry.text}
+                    </p>
+                    {entry.manualTags.length > 0 && (
+                      <div className="mt-4 flex flex-wrap gap-2">
+                        {entry.manualTags.map((conceptId) => {
+                          const concept = getConceptById(conceptId);
+                          if (!concept) return null;
+                          return (
+                            <span
+                              key={conceptId}
+                              className="rounded-full bg-plum-100 px-3 py-1 text-xs font-medium text-plum-700"
+                            >
+                              {concept.name}
+                            </span>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </Card>
+                );
+              }
+            })}
           </div>
         </div>
       )}
