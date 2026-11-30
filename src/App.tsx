@@ -10,7 +10,18 @@ import Learn from "./pages/Learn";
 import NewEntry from "./pages/NewEntry";
 import Settings from "./pages/Settings";
 import Placeholder from "./pages/Placeholder";
-import type { CandidateThread, JournalEntry } from "./types/journal";
+import type { CandidateThread, JournalEntry, IncidentRecord } from "./types/journal";
+import {
+  createIncident,
+  updateIncident,
+  linkIncidents,
+  unlinkIncidents,
+} from "./features/incidentRecorder/model";
+import type {
+  CreateIncidentInput,
+  UpdateIncidentInput,
+} from "./features/incidentRecorder/model";
+import { useLocalStorage } from "./hooks/useLocalStorage";
 
 export type PageId =
   | "today"
@@ -27,8 +38,9 @@ export type PageId =
 
 function App() {
   const [activePage, setActivePage] = useState<PageId>("today");
-  const [journalEntries, setJournalEntries] = useState<JournalEntry[]>([]);
-  const [candidates, setCandidates] = useState<CandidateThread[]>([]);
+  const [journalEntries, setJournalEntries] = useLocalStorage<JournalEntry[]>("thread_entries", []);
+  const [candidates, setCandidates] = useLocalStorage<CandidateThread[]>("thread_candidates", []);
+  const [incidents, setIncidents] = useLocalStorage<IncidentRecord[]>("thread_incidents", []);
 
   const navigate = (page: PageId) => setActivePage(page);
 
@@ -43,6 +55,48 @@ function App() {
   const updateCandidate = (id: string, updates: Partial<CandidateThread>) => {
     setCandidates((prev) =>
       prev.map((c) => (c.id === id ? { ...c, ...updates } : c))
+    );
+  };
+
+  // Phase 3: Incident handlers
+  const addIncident = (data: CreateIncidentInput) => {
+    const incident = createIncident(data);
+    setIncidents((prev) => [...prev, incident]);
+    return incident;
+  };
+
+  const updateIncidentRecord = (
+    incidentId: string,
+    updates: UpdateIncidentInput
+  ) => {
+    setIncidents((prev) =>
+      prev.map((inc) => (inc.id === incidentId ? updateIncident(inc, updates) : inc))
+    );
+  };
+
+  const linkTwoIncidents = (incidentAId: string, incidentBId: string) => {
+    const incA = incidents.find((i) => i.id === incidentAId);
+    const incB = incidents.find((i) => i.id === incidentBId);
+    if (!incA || !incB) return;
+
+    const [linked1, linked2] = linkIncidents(incA, incB);
+    setIncidents((prev) =>
+      prev.map((inc) =>
+        inc.id === linked1.id ? linked1 : inc.id === linked2.id ? linked2 : inc
+      )
+    );
+  };
+
+  const unlinkTwoIncidents = (incidentAId: string, incidentBId: string) => {
+    const incA = incidents.find((i) => i.id === incidentAId);
+    const incB = incidents.find((i) => i.id === incidentBId);
+    if (!incA || !incB) return;
+
+    const [unlinked1, unlinked2] = unlinkIncidents(incA, incB);
+    setIncidents((prev) =>
+      prev.map((inc) =>
+        inc.id === unlinked1.id ? unlinked1 : inc.id === unlinked2.id ? unlinked2 : inc
+      )
     );
   };
 
@@ -69,6 +123,7 @@ function App() {
           <Threads
             candidates={candidates}
             journalEntries={journalEntries}
+            incidents={incidents}
             onConfirmCandidate={(c) => updateCandidate(c.id, { status: "confirmed" })}
             onEditCandidate={(c, newConceptId) =>
               updateCandidate(c.id, { editedConceptId: newConceptId, status: "confirmed" })
@@ -77,7 +132,15 @@ function App() {
           />
         );
       case "patterns":
-        return <Patterns onExplore={() => navigate("explore-theme")} />;
+        return (
+          <Patterns
+            onExplore={() => navigate("explore-theme")}
+            journalEntries={journalEntries}
+            incidents={incidents}
+            onLinkIncidents={linkTwoIncidents}
+            onUnlinkIncidents={unlinkTwoIncidents}
+          />
+        );
       case "tapestry":
         return <Tapestry onNewEntry={() => navigate("new-entry")} />;
       case "sanctuary":
@@ -89,6 +152,9 @@ function App() {
             onSaveEntry={addJournalEntry}
             onAddCandidate={addCandidate}
             onUpdateCandidate={updateCandidate}
+            incidents={incidents}
+            onSaveIncident={addIncident}
+            onUpdateIncident={updateIncidentRecord}
           />
         );
       case "journal":
@@ -113,9 +179,9 @@ function App() {
   };
 
   return (
-    <div className="flex h-screen w-full overflow-hidden bg-cream">
+    <div className="flex h-screen w-full flex-col overflow-hidden bg-cream md:flex-row">
       <Sidebar activePage={activePage} onNavigate={navigate} />
-      <main className="flex-1 overflow-y-auto">{renderPage()}</main>
+      <main className="min-w-0 flex-1 overflow-y-auto">{renderPage()}</main>
     </div>
   );
 }

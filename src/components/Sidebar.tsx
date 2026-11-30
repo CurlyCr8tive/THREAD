@@ -37,7 +37,7 @@ interface SidebarProps {
 
 export default function Sidebar({ activePage, onNavigate }: SidebarProps) {
   return (
-    <aside className="flex h-full w-64 shrink-0 flex-col justify-between border-r border-plum-100 bg-cream-dark/40 px-5 py-7">
+    <aside className="flex max-h-[42vh] w-full shrink-0 flex-col justify-between overflow-y-auto border-b border-plum-100 bg-cream-dark/40 px-4 py-4 md:h-full md:max-h-none md:w-64 md:border-b-0 md:border-r md:px-5 md:py-7">
       <div>
         <div className="mb-2 flex items-center gap-2 px-2">
           <Sprout className="h-6 w-6 text-plum-600" strokeWidth={1.75} />
@@ -45,7 +45,7 @@ export default function Sidebar({ activePage, onNavigate }: SidebarProps) {
             Thread
           </span>
         </div>
-        <div className="mb-8 px-2">
+        <div className="mb-4 px-2 md:mb-8">
           <div className="mb-2 flex items-center gap-2">
             <span className="h-px flex-1 bg-plum-200" />
             <span className="h-1 w-1 shrink-0 rounded-full bg-plum-300" />
@@ -56,7 +56,7 @@ export default function Sidebar({ activePage, onNavigate }: SidebarProps) {
           </p>
         </div>
 
-        <nav className="flex flex-col gap-1">
+        <nav className="flex flex-row gap-1 overflow-x-auto pb-1 md:flex-col md:overflow-visible md:pb-0">
           {navItems.map((item) => {
             const isActive = item.id === activePage;
             const Icon = item.icon;
@@ -65,7 +65,7 @@ export default function Sidebar({ activePage, onNavigate }: SidebarProps) {
                 key={item.id}
                 type="button"
                 onClick={() => onNavigate(item.id)}
-                className={`flex items-center gap-3 rounded-2xl px-4 py-2.5 text-left text-[15px] transition-colors ${
+                className={`flex shrink-0 items-center gap-3 rounded-2xl px-4 py-2.5 text-left text-[15px] transition-colors ${
                   isActive
                     ? "bg-plum-600 text-cream shadow-sm"
                     : "text-charcoal-soft hover:bg-plum-50 hover:text-plum-700"
@@ -79,7 +79,7 @@ export default function Sidebar({ activePage, onNavigate }: SidebarProps) {
         </nav>
       </div>
 
-      <div className="rounded-2xl border border-sage-300/60 bg-sage-100/60 p-4">
+      <div className="mt-4 hidden rounded-2xl border border-sage-300/60 bg-sage-100/60 p-4 md:mt-0 md:block">
         <div className="mb-2 flex h-9 w-9 items-center justify-center rounded-full bg-sage-500/20">
           <Sprout className="h-5 w-5 text-sage-600" strokeWidth={1.75} />
         </div>
@@ -87,7 +87,7 @@ export default function Sidebar({ activePage, onNavigate }: SidebarProps) {
           Your Sanctuary is growing
         </p>
         <p className="mt-0.5 text-xs text-charcoal-soft">
-          Weaver, you've reflected 7 times this week
+          7 reflections this week
         </p>
         <button
           type="button"

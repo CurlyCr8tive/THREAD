@@ -93,12 +93,15 @@ export default function ThreadConfirmation({
           ) : (
             <>
               <p className="font-medium text-charcoal">
-                This entry might connect to a concept called{" "}
-                <span className="text-plum-700">{concept.name}</span>.
+                Here's what I understood. Please confirm or edit.
               </p>
-              <p className="mt-1.5 text-[15px] text-charcoal-soft">
-                {concept.definition}
-              </p>
+              <ul className="mt-3 flex flex-col gap-2 text-[15px] leading-relaxed text-charcoal-soft">
+                <li className="flex gap-2.5"><span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-plum-300" />You had a disagreement about finances.</li>
+                <li className="flex gap-2.5"><span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-plum-300" />You felt dismissed when expressing your feelings.</li>
+                <li className="flex gap-2.5"><span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-plum-300" />The other person said you were overreacting.</li>
+                <li className="flex gap-2.5"><span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-plum-300" />They apologized afterward.</li>
+                <li className="flex gap-2.5"><span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-plum-300" />You mentioned this has happened before.</li>
+              </ul>
 
               <div className="mt-4 flex flex-wrap gap-2.5">
                 <button
@@ -107,7 +110,7 @@ export default function ThreadConfirmation({
                   className="flex items-center gap-1.5 rounded-full border border-sage-300 px-4 py-2 text-sm font-medium text-sage-600 transition-colors hover:bg-sage-50"
                 >
                   <Check className="h-3.5 w-3.5" strokeWidth={2} />
-                  Confirm
+                  That's right
                 </button>
                 <button
                   type="button"
@@ -115,7 +118,7 @@ export default function ThreadConfirmation({
                   className="flex items-center gap-1.5 rounded-full border border-plum-300 px-4 py-2 text-sm font-medium text-plum-600 transition-colors hover:bg-plum-50"
                 >
                   <Pencil className="h-3.5 w-3.5" strokeWidth={1.75} />
-                  Edit
+                  Partly
                 </button>
                 <button
                   type="button"
@@ -123,7 +126,7 @@ export default function ThreadConfirmation({
                   className="flex items-center gap-1.5 rounded-full border border-plum-100 px-4 py-2 text-sm font-medium text-charcoal-soft transition-colors hover:bg-cream-dark"
                 >
                   <X className="h-3.5 w-3.5" strokeWidth={1.75} />
-                  Dismiss
+                  Not quite
                 </button>
               </div>
             </>

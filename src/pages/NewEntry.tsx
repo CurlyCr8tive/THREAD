@@ -4,14 +4,19 @@ import Card from "../components/Card";
 import ThemeTagPicker from "../components/ThemeTagPicker";
 import ThreadConfirmation from "../components/ThreadConfirmation";
 import SupportResourceMenu from "../components/SupportResourceMenu";
+import IncidentEditor from "../features/incidentRecorder/IncidentEditor";
 import { generateCandidateThread } from "../data/mockClassifier";
-import type { CandidateThread, JournalEntry } from "../types/journal";
+import type { CandidateThread, JournalEntry, IncidentRecord } from "../types/journal";
+import type { CreateIncidentInput, UpdateIncidentInput } from "../features/incidentRecorder/model";
 
 interface NewEntryProps {
   dismissedPairs: string[];
   onSaveEntry: (entry: JournalEntry) => void;
   onAddCandidate: (candidate: CandidateThread) => void;
   onUpdateCandidate: (id: string, updates: Partial<CandidateThread>) => void;
+  incidents: IncidentRecord[];
+  onSaveIncident: (data: CreateIncidentInput) => void;
+  onUpdateIncident: (incidentId: string, updates: UpdateIncidentInput) => void;
 }
 
 const RELATIONSHIP_PRESETS = ["Myself", "Partner", "Family member", "Friend", "Coworker", "Other"];
@@ -25,6 +30,9 @@ export default function NewEntry({
   onSaveEntry,
   onAddCandidate,
   onUpdateCandidate,
+  incidents: _incidents,
+  onSaveIncident,
+  onUpdateIncident: _onUpdateIncident,
 }: NewEntryProps) {
   const [text, setText] = useState("");
   const [relationshipPreset, setRelationshipPreset] = useState<string | null>(null);
@@ -150,6 +158,14 @@ export default function NewEntry({
                 </p>
               </Card>
             )}
+
+            {/* Phase 3: Optional Incident Recorder */}
+            <IncidentEditor
+              entryId={savedEntry.id}
+              onSave={(data: CreateIncidentInput) => {
+                onSaveIncident(data);
+              }}
+            />
 
             <button
               type="button"

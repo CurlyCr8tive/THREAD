@@ -18,3 +18,18 @@ export interface CandidateThread {
    * the Support Resource Menu instead of a normal ThreadConfirmation card. */
   isSensitiveFlagged: boolean;
 }
+
+/** Optional structured incident metadata linked to a JournalEntry.
+ * Separates direct observations, interpretation, and impact for clarity.
+ * User-created links only; never auto-generated as assertions of connection. */
+export interface IncidentRecord {
+  id: string;
+  entryId: string;
+  eventDate: string;
+  recordedAt: string;
+  observation: string;
+  interpretation: string;
+  impact: string;
+  evidenceNotes: string;
+  relatedIncidentIds: string[];
+}

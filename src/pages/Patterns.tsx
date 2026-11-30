@@ -3,9 +3,16 @@ import Card from "../components/Card";
 import { demoPatterns, type PatternStatus } from "../data/demoThreads";
 import { getBranchColor } from "../data/branchColors";
 import { getConceptById } from "../data/usePsychologyIndex";
+import PatternSupport from "../features/patternSupport/PatternSupport";
+import IncidentDisplay from "../features/incidentRecorder/IncidentDisplay";
+import type { JournalEntry, IncidentRecord } from "../types/journal";
 
 interface PatternsProps {
   onExplore: () => void;
+  journalEntries: JournalEntry[];
+  incidents: IncidentRecord[];
+  onLinkIncidents: (incidentAId: string, incidentBId: string) => void;
+  onUnlinkIncidents: (incidentAId: string, incidentBId: string) => void;
 }
 
 const statusStyles: Record<PatternStatus, string> = {
@@ -14,7 +21,13 @@ const statusStyles: Record<PatternStatus, string> = {
   Confirmed: "bg-plum-100 text-plum-700",
 };
 
-export default function Patterns({ onExplore }: PatternsProps) {
+export default function Patterns({
+  onExplore,
+  journalEntries,
+  incidents,
+  onLinkIncidents: _onLinkIncidents,
+  onUnlinkIncidents: _onUnlinkIncidents,
+}: PatternsProps) {
   return (
     <div className="mx-auto max-w-4xl px-10 py-12">
       <header className="mb-6">
@@ -95,6 +108,32 @@ export default function Patterns({ onExplore }: PatternsProps) {
           );
         })}
       </div>
+
+      {/* Phase 3: Incident Display Section */}
+      {incidents.length > 0 && (
+        <div className="mt-8 border-t border-plum-100 pt-8">
+          <h2 className="mb-4 font-serif-display text-2xl text-plum-900">
+            Documented Incidents
+          </h2>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            {incidents.map((incident) => (
+              <IncidentDisplay
+                key={incident.id}
+                incident={incident}
+                linkedIncidents={incidents.filter((inc) =>
+                  incident.relatedIncidentIds?.includes(inc.id)
+                )}
+                onViewLinked={(linkedIncident) => {
+                  // Phase 3: Future feature - scroll to linked incident or expand details
+                  console.log("View linked incident:", linkedIncident.id);
+                }}
+              />
+            ))}
+          </div>
+        </div>
+      )}
+
+      <PatternSupport entries={journalEntries} />
     </div>
   );
 }

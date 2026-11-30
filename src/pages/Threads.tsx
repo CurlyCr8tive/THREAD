@@ -4,11 +4,12 @@ import SupportResourceMenu from "../components/SupportResourceMenu";
 import { demoThreadEntries } from "../data/demoThreads";
 import { getBranchColor } from "../data/branchColors";
 import { getConceptById } from "../data/usePsychologyIndex";
-import type { CandidateThread, JournalEntry } from "../types/journal";
+import type { CandidateThread, JournalEntry, IncidentRecord } from "../types/journal";
 
 interface ThreadsProps {
   candidates: CandidateThread[];
   journalEntries: JournalEntry[];
+  incidents: IncidentRecord[];
   onConfirmCandidate: (candidate: CandidateThread) => void;
   onEditCandidate: (candidate: CandidateThread, newConceptId: number) => void;
   onDismissCandidate: (candidate: CandidateThread) => void;
@@ -17,6 +18,7 @@ interface ThreadsProps {
 export default function Threads({
   candidates,
   journalEntries,
+  incidents,
   onConfirmCandidate,
   onEditCandidate,
   onDismissCandidate,
@@ -71,11 +73,19 @@ export default function Threads({
                       day: "numeric",
                     })}
                   </p>
-                  {entry.relationshipTag && (
-                    <span className="rounded-full bg-cream-dark px-2.5 py-1 text-xs text-charcoal-soft">
-                      {entry.relationshipTag}
-                    </span>
-                  )}
+                  <div className="flex items-center gap-2">
+                    {/* Phase 3: Incident indicator */}
+                    {incidents.some((inc) => inc.entryId === entry.id) && (
+                      <span className="rounded-full bg-amber-50 px-2.5 py-1 text-xs font-medium text-amber-700">
+                        Incident recorded
+                      </span>
+                    )}
+                    {entry.relationshipTag && (
+                      <span className="rounded-full bg-cream-dark px-2.5 py-1 text-xs text-charcoal-soft">
+                        {entry.relationshipTag}
+                      </span>
+                    )}
+                  </div>
                 </div>
                 <p className="mt-2 text-[15px] leading-relaxed text-charcoal">
                   {entry.text}
