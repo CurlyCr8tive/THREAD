@@ -1,11 +1,20 @@
+import { useState } from "react";
 import { Sparkles } from "lucide-react";
 import Card from "../components/Card";
 import { demoPatterns, type PatternStatus } from "../data/demoThreads";
 import { getBranchColor } from "../data/branchColors";
 import { getConceptById } from "../data/usePsychologyIndex";
 import PatternSupport from "../features/patternSupport/PatternSupport";
-import IncidentDisplay from "../features/incidentRecorder/IncidentDisplay";
+import IncidentFilter from "../components/IncidentFilter";
+import IncidentTimeline from "../components/IncidentTimeline";
+import IncidentLinkingPanel from "../components/IncidentLinkingPanel";
+import EntryDetailModal from "../components/EntryDetailModal";
 import type { JournalEntry, IncidentRecord } from "../types/journal";
+
+interface FilterSettings {
+  searchText: string;
+  sortBy: 'date' | 'relevance';
+}
 
 interface PatternsProps {
   onExplore: () => void;
@@ -28,6 +37,36 @@ export default function Patterns({
   onLinkIncidents: _onLinkIncidents,
   onUnlinkIncidents: _onUnlinkIncidents,
 }: PatternsProps) {
+  // Phase 4B: State for filtering, sorting, and selection
+  const [filteredIncidents, setFilteredIncidents] = useState<IncidentRecord[]>(incidents);
+  const [_filterSettings, setFilterSettings] = useState<FilterSettings>({ searchText: '', sortBy: 'date' });
+  const [selectedIncident, setSelectedIncident] = useState<IncidentRecord | undefined>(undefined);
+  const [selectedEntry, setSelectedEntry] = useState<JournalEntry | null>(null);
+  const [linkedIncidents, setLinkedIncidents] = useState<IncidentRecord[]>([]);
+
+  // Handle filter changes from IncidentFilter component
+  const handleFilter = (filtered: IncidentRecord[], settings: FilterSettings) => {
+    setFilteredIncidents(filtered);
+    setFilterSettings(settings);
+  };
+
+  // Handle linking/unlinking incidents to entries
+  const handleLinkIncident = (_entryId: string, incidentId: string) => {
+    // Update selected entry's linked incidents
+    const incident = incidents.find((inc) => inc.id === incidentId);
+    if (incident) {
+      setLinkedIncidents((prev) => {
+        const alreadyLinked = prev.some((inc) => inc.id === incidentId);
+        if (alreadyLinked) return prev;
+        return [...prev, incident];
+      });
+    }
+  };
+
+  const handleUnlinkIncident = (_entryId: string, incidentId: string) => {
+    setLinkedIncidents((prev) => prev.filter((inc) => inc.id !== incidentId));
+  };
+
   return (
     <div className="mx-auto max-w-4xl px-10 py-12">
       <header className="mb-6">
@@ -109,27 +148,53 @@ export default function Patterns({
         })}
       </div>
 
-      {/* Phase 3: Incident Display Section */}
+      {/* Phase 4B: Integrated Incident Management Section */}
       {incidents.length > 0 && (
-        <div className="mt-8 border-t border-plum-100 pt-8">
-          <h2 className="mb-4 font-serif-display text-2xl text-plum-900">
-            Documented Incidents
-          </h2>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            {incidents.map((incident) => (
-              <IncidentDisplay
-                key={incident.id}
-                incident={incident}
-                linkedIncidents={incidents.filter((inc) =>
-                  incident.relatedIncidentIds?.includes(inc.id)
-                )}
-                onViewLinked={(linkedIncident) => {
-                  // Phase 3: Future feature - scroll to linked incident or expand details
-                  console.log("View linked incident:", linkedIncident.id);
-                }}
-              />
-            ))}
+        <div className="mt-8 border-t border-plum-100 pt-8 space-y-6">
+          <div>
+            <h2 className="mb-4 font-serif-display text-2xl text-plum-900">
+              Incident Management
+            </h2>
+            <p className="text-sm text-charcoal-soft mb-6">
+              Search, filter, and explore your documented incidents across time.
+            </p>
           </div>
+
+          {/* Filter Component */}
+          <IncidentFilter incidents={incidents} onFilter={handleFilter} />
+
+          {/* Timeline Component */}
+          <IncidentTimeline
+            incidents={filteredIncidents}
+            selectedIncident={selectedIncident}
+            onSelectIncident={setSelectedIncident}
+          />
+
+          {/* Linking Panel - shown when an incident is selected */}
+          {selectedIncident && (
+            <IncidentLinkingPanel
+              entry={{
+                id: 'temp-entry',
+                text: 'Selected Incident',
+                createdAt: selectedIncident.recordedAt,
+                relationshipTag: null,
+                manualTags: [],
+              }}
+              incidents={filteredIncidents}
+              linkedIncidents={linkedIncidents}
+              onLink={handleLinkIncident}
+              onUnlink={handleUnlinkIncident}
+            />
+          )}
+
+          {/* Entry Detail Modal */}
+          {selectedEntry && (
+            <EntryDetailModal
+              entry={selectedEntry}
+              incidents={incidents}
+              onClose={() => setSelectedEntry(null)}
+            />
+          )}
         </div>
       )}
 
