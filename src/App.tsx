@@ -24,6 +24,8 @@ import type {
   UpdateIncidentInput,
 } from "./features/incidentRecorder/model";
 import { useLocalStorage } from "./hooks/useLocalStorage";
+import { useEntrySync } from "./hooks/useEntrySync";
+import { useIncidentSync } from "./hooks/useIncidentSync";
 
 export type PageId =
   | "today"
@@ -44,11 +46,30 @@ function AppContent() {
   const [candidates, setCandidates] = useLocalStorage<CandidateThread[]>("thread_candidates", []);
   const [incidents, setIncidents] = useLocalStorage<IncidentRecord[]>("thread_incidents", []);
   const { user, signOut } = useAuth();
+  
+  // Phase 6.3: Database sync hooks
+  const { saveEntry, error: entryError } = useEntrySync();
+  const { 
+    createIncident: createIncidentDB, 
+    updateIncident: updateIncidentDB,
+    error: incidentError
+  } = useIncidentSync();
 
   const navigate = (page: PageId) => setActivePage(page);
 
-  const addJournalEntry = (entry: JournalEntry) => {
+  // Phase 6.3: Enhanced addJournalEntry with database sync
+  const addJournalEntry = async (entry: JournalEntry) => {
+    // Optimistic update: add to local state immediately
     setJournalEntries((prev) => [entry, ...prev]);
+    
+    // Attempt to sync to database
+    const success = await saveEntry(entry);
+    
+    // If sync fails, error will be in entryError state
+    // The entry is still in localStorage as fallback
+    if (!success) {
+      console.warn("Failed to sync entry to Supabase, using localStorage fallback", entryError);
+    }
   };
 
   const addCandidate = (candidate: CandidateThread) => {
@@ -62,19 +83,40 @@ function AppContent() {
   };
 
   // Phase 3: Incident handlers
-  const addIncident = (data: CreateIncidentInput) => {
+  const addIncident = async (data: CreateIncidentInput) => {
+    // Create incident locally
     const incident = createIncident(data);
     setIncidents((prev) => [...prev, incident]);
+    
+    // Attempt to sync to database
+    const success = await createIncidentDB(data);
+    
+    // If sync fails, error will be in incidentError state
+    // The incident is still in localStorage as fallback
+    if (!success) {
+      console.warn("Failed to sync incident to Supabase, using localStorage fallback", incidentError);
+    }
+    
     return incident;
   };
 
-  const updateIncidentRecord = (
+  const updateIncidentRecord = async (
     incidentId: string,
     updates: UpdateIncidentInput
   ) => {
+    // Update locally
     setIncidents((prev) =>
       prev.map((inc) => (inc.id === incidentId ? updateIncident(inc, updates) : inc))
     );
+    
+    // Attempt to sync to database
+    const success = await updateIncidentDB(incidentId, updates);
+    
+    // If sync fails, error will be in incidentError state
+    // The update is still in localStorage as fallback
+    if (!success) {
+      console.warn("Failed to sync incident update to Supabase, using localStorage fallback", incidentError);
+    }
   };
 
   const linkTwoIncidents = (incidentAId: string, incidentBId: string) => {
