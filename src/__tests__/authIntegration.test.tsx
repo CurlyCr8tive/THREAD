@@ -38,11 +38,10 @@ describe('Authentication Integration', () => {
 
     render(<App />);
 
-    // Should show something related to authentication
-    // The LoginForm should be rendered
+    // Should show landing page with "Get Started" button
     await waitFor(() => {
-      const container = screen.getByRole('heading', { hidden: true });
-      expect(container).toBeInTheDocument();
+      const buttons = screen.getAllByRole('button', { name: /get started/i });
+      expect(buttons.length).toBeGreaterThan(0);
     });
   });
 
@@ -140,9 +139,10 @@ describe('Authentication Integration', () => {
 
     render(<App />);
 
-    // Should still render without crashing
+    // Should still render without crashing - shows landing page
     await waitFor(() => {
-      expect(screen.getByRole('heading', { hidden: true })).toBeInTheDocument();
+      const buttons = screen.getAllByRole('button', { name: /get started/i });
+      expect(buttons.length).toBeGreaterThan(0);
     });
   });
 });

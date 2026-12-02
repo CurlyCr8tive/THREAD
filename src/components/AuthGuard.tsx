@@ -1,11 +1,13 @@
 /**
  * AuthGuard Component
  * Protects routes by requiring authentication
- * Shows login/signup if user is not authenticated
+ * Shows landing page if user is not authenticated
+ * Shows login/signup if user chooses to sign in
  */
 
 import { useState } from 'react';
 import { useAuth } from '../lib/auth/useAuth';
+import LandingPage from '../pages/LandingPage';
 import LoginForm from './LoginForm';
 import SignupForm from './SignupForm';
 import type { ReactNode } from 'react';
@@ -15,14 +17,14 @@ interface AuthGuardProps {
   fallback?: ReactNode;
 }
 
-type AuthMode = 'login' | 'signup';
+type AuthMode = 'landing' | 'login' | 'signup';
 
 export default function AuthGuard({
   children,
   fallback,
 }: AuthGuardProps) {
   const { isAuthenticated, isLoading, signIn, signUp } = useAuth();
-  const [authMode, setAuthMode] = useState<AuthMode>('login');
+  const [authMode, setAuthMode] = useState<AuthMode>('landing');
 
   // Show loading state
   if (isLoading) {
@@ -46,7 +48,15 @@ export default function AuthGuard({
     return <>{fallback}</>;
   }
 
-  // Show auth forms
+  // Show different auth screens based on mode
+  if (authMode === 'landing') {
+    return (
+      <LandingPage 
+        onGetStarted={() => setAuthMode('signup')}
+      />
+    );
+  }
+
   return authMode === 'login' ? (
     <LoginForm
       onSubmit={signIn}
