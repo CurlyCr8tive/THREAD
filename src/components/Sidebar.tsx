@@ -8,8 +8,10 @@ import {
   Sprout,
   User,
   Settings,
+  LogOut,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
+import type { User as SupabaseUser } from "@supabase/supabase-js";
 import type { PageId } from "../App";
 
 interface NavItem {
@@ -33,9 +35,17 @@ const navItems: NavItem[] = [
 interface SidebarProps {
   activePage: PageId;
   onNavigate: (page: PageId) => void;
+  user?: SupabaseUser | null;
+  onSignOut?: () => Promise<void>;
 }
 
-export default function Sidebar({ activePage, onNavigate }: SidebarProps) {
+export default function Sidebar({ activePage, onNavigate, user, onSignOut }: SidebarProps) {
+  const handleSignOut = async () => {
+    if (onSignOut) {
+      await onSignOut();
+    }
+  };
+
   return (
     <aside className="flex max-h-[42vh] w-full shrink-0 flex-col justify-between overflow-y-auto border-b border-plum-100 bg-cream-dark/40 px-4 py-4 md:h-full md:max-h-none md:w-64 md:border-b-0 md:border-r md:px-5 md:py-7">
       <div>
@@ -79,23 +89,44 @@ export default function Sidebar({ activePage, onNavigate }: SidebarProps) {
         </nav>
       </div>
 
-      <div className="mt-4 hidden rounded-2xl border border-sage-300/60 bg-sage-100/60 p-4 md:mt-0 md:block">
-        <div className="mb-2 flex h-9 w-9 items-center justify-center rounded-full bg-sage-500/20">
-          <Sprout className="h-5 w-5 text-sage-600" strokeWidth={1.75} />
+      <div className="mt-4 space-y-3">
+        {/* User info section */}
+        {user && (
+          <div className="hidden rounded-2xl border border-plum-200 bg-plum-50/60 p-3 md:block">
+            <p className="text-xs font-medium text-charcoal-soft">Signed in as</p>
+            <p className="mt-1 truncate text-sm font-medium text-charcoal">
+              {user.email}
+            </p>
+            <button
+              type="button"
+              onClick={handleSignOut}
+              className="mt-2 flex items-center gap-2 text-xs font-medium text-plum-600 hover:text-plum-700"
+            >
+              <LogOut className="h-3.5 w-3.5" strokeWidth={2} />
+              Sign out
+            </button>
+          </div>
+        )}
+
+        {/* Sanctuary section */}
+        <div className="hidden rounded-2xl border border-sage-300/60 bg-sage-100/60 p-4 md:block">
+          <div className="mb-2 flex h-9 w-9 items-center justify-center rounded-full bg-sage-500/20">
+            <Sprout className="h-5 w-5 text-sage-600" strokeWidth={1.75} />
+          </div>
+          <p className="text-sm font-medium text-charcoal">
+            Your Sanctuary is growing
+          </p>
+          <p className="mt-0.5 text-xs text-charcoal-soft">
+            7 reflections this week
+          </p>
+          <button
+            type="button"
+            onClick={() => onNavigate("sanctuary")}
+            className="mt-2 text-xs font-medium text-sage-600 hover:underline"
+          >
+            View Sanctuary &rsaquo;
+          </button>
         </div>
-        <p className="text-sm font-medium text-charcoal">
-          Your Sanctuary is growing
-        </p>
-        <p className="mt-0.5 text-xs text-charcoal-soft">
-          7 reflections this week
-        </p>
-        <button
-          type="button"
-          onClick={() => onNavigate("sanctuary")}
-          className="mt-2 text-xs font-medium text-sage-600 hover:underline"
-        >
-          View Sanctuary &rsaquo;
-        </button>
       </div>
     </aside>
   );

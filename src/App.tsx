@@ -1,4 +1,6 @@
 import { useState } from "react";
+import AuthGuard from "./components/AuthGuard";
+import { useAuth } from "./lib/auth/useAuth";
 import Sidebar from "./components/Sidebar";
 import Today from "./pages/Today";
 import ExploreTheme from "./pages/ExploreTheme";
@@ -36,11 +38,12 @@ export type PageId =
   | "explore-theme"
   | "new-entry";
 
-function App() {
+function AppContent() {
   const [activePage, setActivePage] = useState<PageId>("today");
   const [journalEntries, setJournalEntries] = useLocalStorage<JournalEntry[]>("thread_entries", []);
   const [candidates, setCandidates] = useLocalStorage<CandidateThread[]>("thread_candidates", []);
   const [incidents, setIncidents] = useLocalStorage<IncidentRecord[]>("thread_incidents", []);
+  const { user, signOut } = useAuth();
 
   const navigate = (page: PageId) => setActivePage(page);
 
@@ -180,9 +183,17 @@ function App() {
 
   return (
     <div className="flex h-screen w-full flex-col overflow-hidden bg-cream md:flex-row">
-      <Sidebar activePage={activePage} onNavigate={navigate} />
+      <Sidebar activePage={activePage} onNavigate={navigate} user={user} onSignOut={signOut} />
       <main className="min-w-0 flex-1 overflow-y-auto">{renderPage()}</main>
     </div>
+  );
+}
+
+function App() {
+  return (
+    <AuthGuard>
+      <AppContent />
+    </AuthGuard>
   );
 }
 
