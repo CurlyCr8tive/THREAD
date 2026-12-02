@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import AuthGuard from "./components/AuthGuard";
 import { useAuth } from "./lib/auth/useAuth";
 import Sidebar from "./components/Sidebar";
@@ -26,6 +26,8 @@ import type {
 import { useLocalStorage } from "./hooks/useLocalStorage";
 import { useEntrySync } from "./hooks/useEntrySync";
 import { useIncidentSync } from "./hooks/useIncidentSync";
+import { useEntriesLoad } from "./hooks/useEntriesLoad";
+import { useIncidentsLoad } from "./hooks/useIncidentsLoad";
 
 export type PageId =
   | "today"
@@ -47,13 +49,45 @@ function AppContent() {
   const [incidents, setIncidents] = useLocalStorage<IncidentRecord[]>("thread_incidents", []);
   const { user, signOut } = useAuth();
   
-  // Phase 6.3: Database sync hooks
+  // Phase 6.3A: Database write sync hooks
   const { saveEntry, error: entryError } = useEntrySync();
   const { 
     createIncident: createIncidentDB, 
     updateIncident: updateIncidentDB,
     error: incidentError
   } = useIncidentSync();
+
+  // Phase 6.3B: Database read hooks - Load entries and incidents from Supabase on startup
+  const { 
+    entries: dbEntries, 
+    loading: _loadingEntries, 
+    error: _entriesLoadError,
+    isFromDatabase: entriesFromDb 
+  } = useEntriesLoad();
+  const { 
+    incidents: dbIncidents, 
+    loading: _loadingIncidents, 
+    error: _incidentsLoadError,
+    isFromDatabase: incidentsFromDb 
+  } = useIncidentsLoad();
+
+  // Phase 6.3B: Synchronize database-loaded entries to state
+  // This runs once when entries are loaded from database
+  useEffect(() => {
+    if (entriesFromDb && dbEntries.length > 0) {
+      setJournalEntries(dbEntries);
+      console.log(`Phase 6.3B: Loaded ${dbEntries.length} entries from Supabase database`);
+    }
+  }, [entriesFromDb, dbEntries.length]); // Only sync when database load completes
+
+  // Phase 6.3B: Synchronize database-loaded incidents to state
+  // This runs once when incidents are loaded from database
+  useEffect(() => {
+    if (incidentsFromDb && dbIncidents.length > 0) {
+      setIncidents(dbIncidents);
+      console.log(`Phase 6.3B: Loaded ${dbIncidents.length} incidents from Supabase database`);
+    }
+  }, [incidentsFromDb, dbIncidents.length]); // Only sync when database load completes
 
   const navigate = (page: PageId) => setActivePage(page);
 
