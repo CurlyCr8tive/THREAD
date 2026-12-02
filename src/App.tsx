@@ -28,6 +28,9 @@ import { useEntrySync } from "./hooks/useEntrySync";
 import { useIncidentSync } from "./hooks/useIncidentSync";
 import { useEntriesLoad } from "./hooks/useEntriesLoad";
 import { useIncidentsLoad } from "./hooks/useIncidentsLoad";
+import { useEntriesRealtimeSync } from "./hooks/useEntriesRealtimeSync";
+import { useIncidentsRealtimeSync } from "./hooks/useIncidentsRealtimeSync";
+import { useLinkedIncidents } from "./hooks/useLinkedIncidents";
 
 export type PageId =
   | "today"
@@ -70,6 +73,36 @@ function AppContent() {
     error: _incidentsLoadError,
     isFromDatabase: incidentsFromDb 
   } = useIncidentsLoad();
+
+  // Phase 6.3C: Real-time sync hooks - Subscribe to database changes
+  const { isSubscribed: _entriesSubscribed } = useEntriesRealtimeSync((payload) => {
+    if (payload.action === 'INSERT') {
+      setJournalEntries(prev => [payload.entry, ...prev]);
+      console.log('✓ Entry added in real-time:', payload.entry.id);
+    } else if (payload.action === 'UPDATE') {
+      setJournalEntries(prev => prev.map(e => e.id === payload.entry.id ? payload.entry : e));
+      console.log('✓ Entry updated in real-time:', payload.entry.id);
+    } else if (payload.action === 'DELETE') {
+      setJournalEntries(prev => prev.filter(e => e.id !== payload.entry.id));
+      console.log('✓ Entry deleted in real-time:', payload.entry.id);
+    }
+  });
+
+  const { isSubscribed: _incidentsSubscribed } = useIncidentsRealtimeSync((payload) => {
+    if (payload.action === 'INSERT') {
+      setIncidents(prev => [payload.incident, ...prev]);
+      console.log('✓ Incident added in real-time:', payload.incident.id);
+    } else if (payload.action === 'UPDATE') {
+      setIncidents(prev => prev.map(i => i.id === payload.incident.id ? payload.incident : i));
+      console.log('✓ Incident updated in real-time:', payload.incident.id);
+    } else if (payload.action === 'DELETE') {
+      setIncidents(prev => prev.filter(i => i.id !== payload.incident.id));
+      console.log('✓ Incident deleted in real-time:', payload.incident.id);
+    }
+  });
+
+  // Phase 6.3C: Load linked incidents for all incidents
+  const { linkedIncidents: _linkedIncidents } = useLinkedIncidents(incidents);
 
   // Phase 6.3B: Synchronize database-loaded entries to state
   // This runs once when entries are loaded from database
