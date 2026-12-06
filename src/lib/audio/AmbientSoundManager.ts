@@ -24,7 +24,7 @@ class AmbientSoundManager {
         (window as any).webkitAudioContext)();
       this.gainNode = this.audioContext.createGain();
       this.gainNode.connect(this.audioContext.destination);
-      this.gainNode.gain.value = 0.1;
+      this.gainNode.gain.value = 0.3;
       console.log('[Audio] AudioContext initialized successfully');
       console.log('[Audio] Gain node value:', this.gainNode.gain.value);
     } catch (error) {
@@ -44,7 +44,7 @@ class AmbientSoundManager {
     return frequencies.map((freq) => ({
       frequency: freq,
       lfoSpeed: 0.5,
-      gain: 0.05,
+      gain: 0.15,
     }));
   }
 
@@ -61,7 +61,7 @@ class AmbientSoundManager {
     return frequencies.map((freq) => ({
       frequency: freq,
       lfoSpeed: 0.3,
-      gain: 0.04,
+      gain: 0.12,
     }));
   }
 
@@ -77,7 +77,7 @@ class AmbientSoundManager {
     return frequencies.map((freq) => ({
       frequency: freq,
       lfoSpeed: 0.6,
-      gain: 0.045,
+      gain: 0.14,
     }));
   }
 
@@ -93,7 +93,7 @@ class AmbientSoundManager {
     return frequencies.map((freq) => ({
       frequency: freq,
       lfoSpeed: 0.4,
-      gain: 0.055,
+      gain: 0.13,
     }));
   }
 
