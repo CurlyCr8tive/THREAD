@@ -12,12 +12,14 @@ interface LoginFormProps {
   onSubmit: (email: string, password: string) => Promise<void>;
   isLoading?: boolean;
   onToggleMode?: () => void;
+  onForgotPassword?: () => void;
 }
 
 export default function LoginForm({
   onSubmit,
   isLoading = false,
   onToggleMode,
+  onForgotPassword,
 }: LoginFormProps) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -90,12 +92,24 @@ export default function LoginForm({
 
             {/* Password Input */}
             <div className="space-y-2">
-              <label
-                htmlFor="password"
-                className="text-sm font-medium text-charcoal"
-              >
-                Password
-              </label>
+              <div className="flex items-center justify-between">
+                <label
+                  htmlFor="password"
+                  className="text-sm font-medium text-charcoal"
+                >
+                  Password
+                </label>
+                {onForgotPassword && (
+                  <button
+                    type="button"
+                    onClick={onForgotPassword}
+                    disabled={isLoading}
+                    className="text-xs font-medium text-plum-600 hover:text-plum-700 disabled:text-plum-300 transition-colors"
+                  >
+                    Forgot?
+                  </button>
+                )}
+              </div>
               <input
                 id="password"
                 type="password"

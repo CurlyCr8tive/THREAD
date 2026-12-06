@@ -1,8 +1,7 @@
 /**
  * AuthGuard Component
  * Protects routes by requiring authentication
- * Shows landing page if user is not authenticated
- * Shows login/signup if user chooses to sign in
+ * Shows landing page → login/signup → introduction tutorial
  */
 
 import { useState } from 'react';
@@ -10,6 +9,8 @@ import { useAuth } from '../lib/auth/useAuth';
 import LandingPage from '../pages/LandingPage';
 import LoginForm from './LoginForm';
 import SignupForm from './SignupForm';
+import PasswordResetForm from './PasswordResetForm';
+import Introduction from '../pages/Introduction';
 import type { ReactNode } from 'react';
 
 interface AuthGuardProps {
@@ -17,7 +18,7 @@ interface AuthGuardProps {
   fallback?: ReactNode;
 }
 
-type AuthMode = 'landing' | 'login' | 'signup';
+type AuthMode = 'landing' | 'login' | 'signup' | 'password-reset' | 'introduction';
 
 export default function AuthGuard({
   children,
@@ -25,6 +26,7 @@ export default function AuthGuard({
 }: AuthGuardProps) {
   const { isAuthenticated, isLoading, signIn, signUp } = useAuth();
   const [authMode, setAuthMode] = useState<AuthMode>('landing');
+  const [isNewUser, setIsNewUser] = useState(false);
 
   // Show loading state
   if (isLoading) {
@@ -38,9 +40,18 @@ export default function AuthGuard({
     );
   }
 
-  // If authenticated, show children
-  if (isAuthenticated) {
+  // If authenticated and completed introduction, show children
+  if (isAuthenticated && !isNewUser) {
     return <>{children}</>;
+  }
+
+  // If authenticated but new user, show introduction
+  if (isAuthenticated && isNewUser) {
+    return (
+      <Introduction
+        onComplete={() => setIsNewUser(false)}
+      />
+    );
   }
 
   // If fallback provided and not authenticated, show it
@@ -48,23 +59,35 @@ export default function AuthGuard({
     return <>{fallback}</>;
   }
 
-  // Show different auth screens based on mode
+  // Show landing page first
   if (authMode === 'landing') {
     return (
-      <LandingPage 
-        onGetStarted={() => setAuthMode('signup')}
+      <LandingPage
+        onBecomeWeaver={() => setAuthMode('signup')}
+        onContinueWeaving={() => setAuthMode('login')}
       />
     );
   }
+
+  // Show auth forms
+  const handleSignupComplete = async (email: string, password: string) => {
+    await signUp(email, password);
+    setIsNewUser(true);
+  };
 
   return authMode === 'login' ? (
     <LoginForm
       onSubmit={signIn}
       onToggleMode={() => setAuthMode('signup')}
+      onForgotPassword={() => setAuthMode('password-reset')}
+    />
+  ) : authMode === 'password-reset' ? (
+    <PasswordResetForm
+      onBack={() => setAuthMode('login')}
     />
   ) : (
     <SignupForm
-      onSubmit={signUp}
+      onSubmit={handleSignupComplete}
       onToggleMode={() => setAuthMode('login')}
     />
   );

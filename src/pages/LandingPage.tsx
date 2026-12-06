@@ -1,312 +1,204 @@
 /**
  * Landing Page Component
- * Public-facing page for unauthenticated users
- * Shows THREAD's value proposition and features
+ * First screen users see - introduces THREAD with motion graphics
+ * Features fade-in animations and two main CTAs
  */
 
 import { useEffect, useState } from 'react';
-import { ChevronDown } from 'lucide-react';
+import { Volume2, VolumeX } from 'lucide-react';
+import AmbientSoundManager, { type AmbientPreset } from '../lib/audio/AmbientSoundManager';
 
 interface LandingPageProps {
-  onGetStarted: () => void;
+  onBecomeWeaver: () => void;
+  onContinueWeaving: () => void;
 }
 
-export default function LandingPage({ onGetStarted }: LandingPageProps) {
-  const [scrolled, setScrolled] = useState(false);
+const presets: { id: AmbientPreset; label: string; description: string }[] = [
+  { id: 'gentle', label: 'Gentle', description: 'Soft, drifting tones' },
+  { id: 'forest', label: 'Forest', description: 'Nature-inspired sounds' },
+  { id: 'ocean', label: 'Ocean', description: 'Wave-like, flowing' },
+  { id: 'meditation', label: 'Meditation', description: 'Healing frequencies' },
+];
+
+export default function LandingPage({
+  onBecomeWeaver,
+  onContinueWeaving,
+}: LandingPageProps) {
+  const [fadeIn, setFadeIn] = useState<boolean[]>([false, false, false, false]);
+  const [isMuted, setIsMuted] = useState(false);
+  const [currentPreset, setCurrentPreset] = useState<AmbientPreset>('gentle');
+  const [soundManager] = useState(() => new AmbientSoundManager());
+  const [showPresets, setShowPresets] = useState(false);
 
   useEffect(() => {
-    const handleScroll = () => {
-      setScrolled(window.scrollY > 50);
-    };
+    // Stagger fade-in animations
+    const timings = [100, 400, 700, 1000];
+    const timeouts = timings.map((delay, index) =>
+      setTimeout(() => {
+        setFadeIn((prev) => {
+          const newState = [...prev];
+          newState[index] = true;
+          return newState;
+        });
+      }, delay)
+    );
 
-    window.addEventListener('scroll', handleScroll);
-    return () => window.removeEventListener('scroll', handleScroll);
+    return () => timeouts.forEach((t) => clearTimeout(t));
   }, []);
 
+  // Auto-play audio on mount
+  useEffect(() => {
+    // Start playing gentle ambient music immediately
+    soundManager.play('gentle');
+  }, []); // Only run once on mount
+
+  const toggleAudio = () => {
+    if (isMuted) {
+      soundManager.play(currentPreset);
+      setIsMuted(false);
+    } else {
+      soundManager.stop();
+      setIsMuted(true);
+    }
+  };
+
+  const switchPreset = (preset: AmbientPreset) => {
+    setCurrentPreset(preset);
+    if (!isMuted) {
+      soundManager.play(preset);
+    }
+    setShowPresets(false);
+  };
+
+  useEffect(() => {
+    return () => {
+      soundManager.stop();
+    };
+  }, [soundManager]);
+
   return (
-    <div className="min-h-screen bg-cream text-charcoal">
-      {/* Navigation */}
-      <nav className={`fixed w-full z-50 transition-all duration-300 ${
-        scrolled ? 'bg-cream shadow-sm' : 'bg-transparent'
-      }`}>
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-          <div className="text-2xl font-semibold text-plum-600">Thread</div>
+    <div className="min-h-screen bg-cream flex items-center justify-center p-6 relative">
+      {/* Audio Controls - Top Right */}
+      <div className="absolute top-8 right-8 flex items-center gap-3 z-40">
+        {/* Preset Selector */}
+        <div className="relative">
           <button
-            onClick={onGetStarted}
-            className="bg-plum-600 text-cream px-6 py-2 rounded-lg hover:bg-plum-700 transition-colors"
+            onClick={() => setShowPresets(!showPresets)}
+            className="px-4 py-2 rounded-full bg-plum-50 hover:bg-plum-100 border border-plum-200 transition-all duration-200 text-plum-600 text-sm font-medium shadow-sm hover:shadow-md"
+            title="Select ambient sound"
           >
-            Get Started
+            {currentPreset.charAt(0).toUpperCase() + currentPreset.slice(1)}
           </button>
+          {showPresets && (
+            <div className="absolute top-full right-0 mt-3 bg-cream rounded-2xl shadow-lg border border-plum-100 overflow-hidden z-50 min-w-max">
+              {presets.map((preset) => (
+                <button
+                  key={preset.id}
+                  onClick={() => switchPreset(preset.id)}
+                  className={`block w-full px-5 py-3 text-left hover:bg-plum-50 transition-all duration-200 ${
+                    currentPreset === preset.id
+                      ? 'bg-plum-50 border-l-4 border-plum-600'
+                      : 'border-l-4 border-transparent'
+                  }`}
+                >
+                  <div className={`font-medium ${currentPreset === preset.id ? 'text-plum-600' : 'text-charcoal'}`}>
+                    {preset.label}
+                  </div>
+                  <div className="text-xs text-charcoal-soft">{preset.description}</div>
+                </button>
+              ))}
+            </div>
+          )}
         </div>
-      </nav>
 
-      {/* Hero Section */}
-      <section className="pt-32 pb-20 px-4 max-w-7xl mx-auto text-center">
-        <h1 className="text-5xl md:text-6xl font-bold mb-6 leading-tight">
-          Understand Your <span className="text-plum-600">Patterns</span>
-        </h1>
-        <p className="text-xl text-charcoal-soft mb-8 max-w-2xl mx-auto">
-          A reflective journaling platform that helps you recognize recurring themes,
-          document experiences, and understand yourself better.
-        </p>
+        {/* Volume Toggle Button */}
         <button
-          onClick={onGetStarted}
-          className="bg-plum-600 text-cream px-8 py-3 rounded-lg text-lg hover:bg-plum-700 transition-colors mb-12 inline-block"
+          onClick={toggleAudio}
+          className="p-3 rounded-full bg-plum-50 hover:bg-plum-100 border border-plum-200 transition-all duration-200 text-plum-600 shadow-sm hover:shadow-md"
+          title={isMuted ? 'Unmute ambient music' : 'Mute ambient music'}
         >
-          Start Journaling Free
+          {isMuted ? (
+            <VolumeX className="w-5 h-5" />
+          ) : (
+            <Volume2 className="w-5 h-5" />
+          )}
         </button>
+      </div>
 
-        {/* Scroll indicator */}
-        <div className="flex justify-center animate-bounce">
-          <ChevronDown className="w-6 h-6 text-plum-600" />
-        </div>
-      </section>
-
-      {/* Features Section */}
-      <section className="py-20 px-4 bg-plum-50">
-        <div className="max-w-7xl mx-auto">
-          <h2 className="text-4xl font-bold text-center mb-16">
-            Powerful Features for <span className="text-plum-600">Self-Discovery</span>
-          </h2>
-
-          <div className="grid md:grid-cols-3 gap-8">
-            {/* Feature 1 */}
-            <div className="bg-cream rounded-lg p-8 shadow-sm">
-              <div className="w-12 h-12 bg-plum-100 rounded-lg flex items-center justify-center mb-4">
-                <span className="text-2xl">📔</span>
-              </div>
-              <h3 className="text-xl font-semibold mb-3">Reflective Journaling</h3>
-              <p className="text-charcoal-soft">
-                Write freely and reflect on your experiences. THREAD captures your insights
-                and helps you revisit important moments.
-              </p>
-            </div>
-
-            {/* Feature 2 */}
-            <div className="bg-cream rounded-lg p-8 shadow-sm">
-              <div className="w-12 h-12 bg-plum-100 rounded-lg flex items-center justify-center mb-4">
-                <span className="text-2xl">🔍</span>
-              </div>
-              <h3 className="text-xl font-semibold mb-3">Pattern Recognition</h3>
-              <p className="text-charcoal-soft">
-                Identify recurring themes and patterns in your life. See connections between
-                experiences you might have missed.
-              </p>
-            </div>
-
-            {/* Feature 3 */}
-            <div className="bg-cream rounded-lg p-8 shadow-sm">
-              <div className="w-12 h-12 bg-plum-100 rounded-lg flex items-center justify-center mb-4">
-                <span className="text-2xl">📊</span>
-              </div>
-              <h3 className="text-xl font-semibold mb-3">Longitudinal Insights</h3>
-              <p className="text-charcoal-soft">
-                Track how you evolve over time. Build a comprehensive understanding of your
-                patterns and growth.
-              </p>
-            </div>
-
-            {/* Feature 4 */}
-            <div className="bg-cream rounded-lg p-8 shadow-sm">
-              <div className="w-12 h-12 bg-plum-100 rounded-lg flex items-center justify-center mb-4">
-                <span className="text-2xl">🛡️</span>
-              </div>
-              <h3 className="text-xl font-semibold mb-3">Privacy First</h3>
-              <p className="text-charcoal-soft">
-                Your thoughts are yours alone. All data is encrypted and stored securely.
-                We never sell your information.
-              </p>
-            </div>
-
-            {/* Feature 5 */}
-            <div className="bg-cream rounded-lg p-8 shadow-sm">
-              <div className="w-12 h-12 bg-plum-100 rounded-lg flex items-center justify-center mb-4">
-                <span className="text-2xl">🧠</span>
-              </div>
-              <h3 className="text-xl font-semibold mb-3">AI-Powered Insights</h3>
-              <p className="text-charcoal-soft">
-                Get intelligent suggestions based on your writing. Discover patterns you might
-                not notice on your own.
-              </p>
-            </div>
-
-            {/* Feature 6 */}
-            <div className="bg-cream rounded-lg p-8 shadow-sm">
-              <div className="w-12 h-12 bg-plum-100 rounded-lg flex items-center justify-center mb-4">
-                <span className="text-2xl">📱</span>
-              </div>
-              <h3 className="text-xl font-semibold mb-3">Sync Everywhere</h3>
-              <p className="text-charcoal-soft">
-                Access your journal from any device. Changes sync instantly across all your
-                devices in real-time.
-              </p>
-            </div>
+      <div className="max-w-2xl w-full text-center space-y-8">
+        {/* THREAD Logo */}
+        <div
+          className={`transition-opacity duration-700 flex justify-center ${
+            fadeIn[0] ? 'opacity-100' : 'opacity-0'
+          }`}
+        >
+          <div className="w-40 h-40 flex items-center justify-center">
+            <img
+              src="/thread-logo.png"
+              alt="THREAD Logo"
+              className="w-full h-full object-contain"
+            />
           </div>
         </div>
-      </section>
 
-      {/* How It Works Section */}
-      <section className="py-20 px-4">
-        <div className="max-w-7xl mx-auto">
-          <h2 className="text-4xl font-bold text-center mb-16">
-            How <span className="text-plum-600">THREAD</span> Works
-          </h2>
+        {/* Welcome Heading */}
+        <h1
+          className={`font-serif text-6xl md:text-7xl font-bold text-charcoal mb-2 transition-opacity duration-700 ${
+            fadeIn[1] ? 'opacity-100' : 'opacity-0'
+          }`}
+        >
+          Welcome to <span className="text-plum-600">THREAD</span>
+        </h1>
 
-          <div className="grid md:grid-cols-4 gap-8">
-            <div className="text-center">
-              <div className="w-16 h-16 bg-plum-600 text-cream rounded-full flex items-center justify-center mx-auto mb-4 text-2xl font-bold">
-                1
-              </div>
-              <h3 className="text-lg font-semibold mb-2">Write</h3>
-              <p className="text-charcoal-soft">
-                Start by journaling about your day, feelings, and experiences.
-              </p>
-            </div>
+        {/* Tagline */}
+        <p
+          className={`text-lg text-charcoal-soft font-serif transition-opacity duration-700 ${
+            fadeIn[2] ? 'opacity-100' : 'opacity-0'
+          }`}
+        >
+          Understand your patterns. Reflect deeply. Grow continuously.
+        </p>
 
-            <div className="text-center">
-              <div className="w-16 h-16 bg-plum-600 text-cream rounded-full flex items-center justify-center mx-auto mb-4 text-2xl font-bold">
-                2
-              </div>
-              <h3 className="text-lg font-semibold mb-2">Reflect</h3>
-              <p className="text-charcoal-soft">
-                Review your entries and identify patterns in your thoughts and behaviors.
-              </p>
-            </div>
+        {/* Descriptive Copy */}
+        <p
+          className={`text-base text-charcoal-soft leading-relaxed max-w-lg mx-auto transition-opacity duration-700 ${
+            fadeIn[3] ? 'opacity-100' : 'opacity-0'
+          }`}
+        >
+          THREAD is an AI-powered journaling platform that helps you recognize
+          recurring patterns in your life, document your experiences, and
+          discover meaningful insights about yourself.
+        </p>
 
-            <div className="text-center">
-              <div className="w-16 h-16 bg-plum-600 text-cream rounded-full flex items-center justify-center mx-auto mb-4 text-2xl font-bold">
-                3
-              </div>
-              <h3 className="text-lg font-semibold mb-2">Discover</h3>
-              <p className="text-charcoal-soft">
-                Uncover insights about recurring themes and patterns in your life.
-              </p>
-            </div>
-
-            <div className="text-center">
-              <div className="w-16 h-16 bg-plum-600 text-cream rounded-full flex items-center justify-center mx-auto mb-4 text-2xl font-bold">
-                4
-              </div>
-              <h3 className="text-lg font-semibold mb-2">Grow</h3>
-              <p className="text-charcoal-soft">
-                Use these insights to understand yourself better and make positive changes.
-              </p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* CTA Section */}
-      <section className="py-20 px-4 bg-plum-600 text-cream">
-        <div className="max-w-4xl mx-auto text-center">
-          <h2 className="text-4xl font-bold mb-6">
-            Start Understanding Your Patterns Today
-          </h2>
-          <p className="text-xl mb-8 opacity-90">
-            Free to get started. No credit card required. Your privacy is our priority.
-          </p>
+        {/* CTA Buttons */}
+        <div
+          className={`flex flex-col sm:flex-row gap-4 justify-center pt-4 transition-opacity duration-700 ${
+            fadeIn[3] ? 'opacity-100' : 'opacity-0'
+          }`}
+        >
           <button
-            onClick={onGetStarted}
-            className="bg-cream text-plum-600 px-8 py-3 rounded-lg text-lg font-semibold hover:bg-opacity-90 transition-colors"
+            onClick={onBecomeWeaver}
+            className="px-8 py-3 bg-plum-600 text-cream font-semibold rounded-full hover:bg-plum-700 active:bg-plum-800 transition-all duration-200 transform hover:scale-105 shadow-md hover:shadow-lg"
           >
-            Get Started Free
+            Become a Weaver
+          </button>
+          <button
+            onClick={onContinueWeaving}
+            className="px-8 py-3 border-2 border-plum-600 text-plum-600 font-semibold rounded-full hover:bg-plum-50 active:bg-plum-100 transition-all duration-200 transform hover:scale-105 shadow-sm hover:shadow-md"
+          >
+            Continue Weaving
           </button>
         </div>
-      </section>
 
-      {/* FAQ Section */}
-      <section className="py-20 px-4">
-        <div className="max-w-4xl mx-auto">
-          <h2 className="text-4xl font-bold text-center mb-16">
-            Frequently Asked <span className="text-plum-600">Questions</span>
-          </h2>
-
-          <div className="space-y-6">
-            <div className="bg-plum-50 rounded-lg p-6">
-              <h3 className="text-lg font-semibold mb-2">Is my data safe?</h3>
-              <p className="text-charcoal-soft">
-                Yes. All data is encrypted and stored on secure servers. We use industry-standard
-                security practices and never share your information.
-              </p>
-            </div>
-
-            <div className="bg-plum-50 rounded-lg p-6">
-              <h3 className="text-lg font-semibold mb-2">What happens to my data if I stop using THREAD?</h3>
-              <p className="text-charcoal-soft">
-                Your data remains yours. You can export your journals at any time or request
-                deletion. We don't retain data after account closure.
-              </p>
-            </div>
-
-            <div className="bg-plum-50 rounded-lg p-6">
-              <h3 className="text-lg font-semibold mb-2">Can I use THREAD on mobile?</h3>
-              <p className="text-charcoal-soft">
-                Yes! THREAD works on all devices with a modern web browser. We also offer
-                native mobile apps for iOS and Android (coming soon).
-              </p>
-            </div>
-
-            <div className="bg-plum-50 rounded-lg p-6">
-              <h3 className="text-lg font-semibold mb-2">Is there a cost?</h3>
-              <p className="text-charcoal-soft">
-                THREAD is free to use. We may offer premium features in the future, but
-                basic journaling will always be free.
-              </p>
-            </div>
-
-            <div className="bg-plum-50 rounded-lg p-6">
-              <h3 className="text-lg font-semibold mb-2">Can I import existing journals?</h3>
-              <p className="text-charcoal-soft">
-                Yes! You can import entries from other platforms. Contact support for details
-                on supported formats.
-              </p>
-            </div>
-          </div>
+        {/* Footer note */}
+        <div
+          className={`text-xs text-charcoal-soft pt-4 transition-opacity duration-700 ${
+            fadeIn[3] ? 'opacity-100' : 'opacity-0'
+          }`}
+        >
+          <p>Your journal is private and encrypted. You're in control.</p>
         </div>
-      </section>
-
-      {/* Footer */}
-      <footer className="bg-charcoal text-cream py-12 px-4">
-        <div className="max-w-7xl mx-auto grid md:grid-cols-4 gap-8 mb-8">
-          <div>
-            <h3 className="text-lg font-semibold mb-4">THREAD</h3>
-            <p className="text-cream-soft">
-              Understand your patterns. Reflect deeply. Grow continuously.
-            </p>
-          </div>
-
-          <div>
-            <h4 className="font-semibold mb-4">Product</h4>
-            <ul className="space-y-2 text-cream-soft">
-              <li><a href="#" className="hover:text-cream transition">Features</a></li>
-              <li><a href="#" className="hover:text-cream transition">Pricing</a></li>
-              <li><a href="#" className="hover:text-cream transition">Security</a></li>
-            </ul>
-          </div>
-
-          <div>
-            <h4 className="font-semibold mb-4">Company</h4>
-            <ul className="space-y-2 text-cream-soft">
-              <li><a href="#" className="hover:text-cream transition">About</a></li>
-              <li><a href="#" className="hover:text-cream transition">Blog</a></li>
-              <li><a href="#" className="hover:text-cream transition">Contact</a></li>
-            </ul>
-          </div>
-
-          <div>
-            <h4 className="font-semibold mb-4">Legal</h4>
-            <ul className="space-y-2 text-cream-soft">
-              <li><a href="#" className="hover:text-cream transition">Privacy</a></li>
-              <li><a href="#" className="hover:text-cream transition">Terms</a></li>
-              <li><a href="#" className="hover:text-cream transition">Cookies</a></li>
-            </ul>
-          </div>
-        </div>
-
-        <div className="border-t border-charcoal-soft pt-8 text-center text-cream-soft">
-          <p>&copy; 2024 THREAD. All rights reserved.</p>
-        </div>
-      </footer>
+      </div>
     </div>
   );
 }
